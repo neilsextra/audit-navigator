@@ -361,14 +361,15 @@
 
                 <div id="request-timeline-toolbar"
                     style="position:absolute; left:0px; right:0px; bottom:0px; height:50px;">
-                    <label for="snapshots-offset" style="position:absolute; left:10px; top:2px; font-weight:bold;"
+                    <label id="snapshots-label" style="position:absolute; left:10px; top:2px; font-weight:bold;"
                         class="field">Range:</label>
 
                     <input type="number" id="snapshots-offset" name="offset" min="0"
                         style="position:absolute; top:2px; width:45px; left:55px;" value="0"></input>
 
-                    <input type="range" id="snapshots-length" name="snapshots-limit" min="10" max="100" value="50" step="10"
-                        list="snapshots-length-tickmarks" style="position:absolute; top:-2px; width:180px; left:110px;"></input>
+                    <input type="range" id="snapshots-length" name="snapshots-limit" min="10" max="100" value="50"
+                        step="10" list="snapshots-length-tickmarks"
+                        style="position:absolute; top:-2px; width:180px; left:110px;"></input>
 
                     <datalist id="snapshots-length-tickmarks">
                         <option value="10"></option>
