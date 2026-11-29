@@ -225,22 +225,22 @@ function filter(elementId, entries, filter) {
 
 }
 
-function history(requests, request) {
+/**
+ * 
+ * @param {string} request Request Identifier 
+ * @param {*} creationTime The request's creation time
+ * @param {*} selected 'true' - false otherwise
+ */
+function addSnapshot(request, creationTime, selected) {
     var stringUtils = new StringUtils();
-
-    document.getElementById('request-timeline').replaceChildren();
-
     var template = document.getElementById("snapshot-version").text;
-    for (var request of requests) {
 
-        stringUtils.append(template, 'request-timeline',
-            {
-                "time": request["creationTime"],
-                "request": request["key"],
-                "class": "container-selected"
-            });
-
-    }
+    stringUtils.append(template, 'request-timeline',
+        {
+            "time": creationTime,
+            "request": request,
+            "class": (selected) ? "container-selected" : "container-unselected"
+        });
 
 }
 
@@ -306,7 +306,7 @@ async function command(action) {
 async function search(argument, table, limit, offset, length) {
     try {
         document.getElementById("wait-dialog").showModal();
-       
+
         document.getElementById("search-table").replaceChildren();
 
         var message = new Message();
@@ -410,18 +410,6 @@ async function snapshots() {
 
         for (var row of response["response"]) {
 
-            if (!(['_', '$', '-'].includes(row['key']))) {
-
-                var cells = {}
-
-                for (var cell of row["cells"]) {
-                    cells[cell["col"]] = cell["val"].trim().length == 0 ? {} : JSON.parse(cell["val"]);
-                }
-
-                rows[row['key']] = cells
-
-            }
-
         }
 
         window.rows = rows;
@@ -468,11 +456,24 @@ async function display(request) {
 
         for (var cell of response["response"][0]["cells"]) {
 
+            if (cell["col"] == "json:summary") {
+                document.getElementById('request-timeline').replaceChildren();
+
+                addSnapshot(request, JSON.parse(cell["val"])["creationTime"], true);
+
+                document.getElementById("snapshots-label").disabled = true;
+                document.getElementById("snapshots-offset").disabled = true;
+                document.getElementById("snapshots-length").disabled = true;
+                document.getElementById("snapshots-button").disabled = true;
+            }
+
             document.getElementById(cell["col"]).appendChild(renderjson(JSON.parse(cell["val"])));
         }
 
-        addRow("history-table", "request", 'window.retrieve', [request,
+        addRow("history-table", request, 'window.retrieve', [request,
             document.getElementById('datalake-table').value]);
+
+
 
         document.getElementById("request-view").style.visibility = "visible";
         document.getElementById("wait-dialog").close();
