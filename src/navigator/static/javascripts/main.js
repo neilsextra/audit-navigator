@@ -127,7 +127,7 @@ function setup(container, elementId) {
     var tags = tagStorage != null ? JSON.parse(tagStorage) : [];
 
     for (var tag in tags) {
-        addRow(elementId, tags[tag].key, 'window.retrieve', [tags[tag].key]);
+        addRow(elementId, tags[tag].key, 'window.retrieve', [tags[tag].key, document.getElementById("datalake-table").value]);
     }
 
 }
@@ -501,10 +501,11 @@ async function display(request) {
 /**
  * Retrieve the record before selecting the record
  * @param {string} request the request identifier
+ * @param {string} index the selected index
  */
-async function retrieve(request) {
+async function retrieve(request, index) {
 
-    await select(request, document.getElementById("search-index").value);
+    await select(request, index);
 
 }
 
@@ -563,6 +564,8 @@ window.onload = async function () {
                 }
 
             }
+
+            setup('bookmarks', 'bookmarks-table');
 
             document.getElementById("connect-dialog").close();
             document.getElementById("wait-dialog").close();
@@ -758,8 +761,6 @@ window.onload = async function () {
     window.select = select;
     window.retrieve = retrieve;
     window.show = show;
-
-    setup('bookmarks', 'bookmarks-table');
 
     activateTabs('info-tabs', 'summary-panel', 'info-tab1');
     activateTabs('connection-tabs', 'datalake-panel', 'connection-tab1');
