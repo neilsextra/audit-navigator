@@ -18,12 +18,12 @@
 .container-selected::after {
   content: '';
   position: absolute;
-  width: 25px;
-  height: 25px;
-  left: 2px;
+  width: 15px;
+  height: 15px;
+  left: 7px;
   background-color: #fac296;
   border: 4px solid #FF9F55;
-  top: 15px;
+  top: 13px;
   border-radius: 50%;
   z-index: 1;
 }
@@ -45,12 +45,12 @@
 .container-unselected::after {
   content: '';
   position: absolute;
-  width: 25px;
-  height: 25px;
-  left: 2px;
+  width: 15px;
+  height: 15px;
+  left: 7px;
   background-color: white;
   border: 4px solid #FF9F55;
-  top: 15px;
+  top: 13px;
   border-radius: 50%;
   z-index: 1;
 }
