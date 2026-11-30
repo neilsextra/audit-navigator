@@ -5,18 +5,6 @@
   margin: 0 auto;
 }
 
-/* The actual timeline (the vertical ruler) */
-.timeline::after {
-  content: '';
-  position: absolute;
-  width: 6px;
-  background-color: black;
-  top: 0;
-  bottom: 0;
-  left: 19px;
-  margin-left: -3px;
-}
-
 /* Container around content */
 .container-selected {
   padding: 10px 40px;
