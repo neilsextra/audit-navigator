@@ -53,9 +53,6 @@ function showError(message) {
  * @param {string[]} args the callback arguments
  */
 function addRow(elementId, value, callback, args = []) {
-
-    console.log(`[addRow] callback`);
-
     var table = document.getElementById(elementId);
     var item = -1;
 
@@ -80,8 +77,6 @@ function addRow(elementId, value, callback, args = []) {
 
     if (item == -1) {
         var row = table.insertRow();
-
-        console.log(`window.${callback}(${params})`)
 
         row.setAttribute("onclick", `${callback}(${params})`, 0);
 
@@ -237,7 +232,7 @@ function addSnapshot(request, creationTime, selected) {
 
     stringUtils.append(template, 'request-timeline',
         {
-            "time": creationTime,
+            "time": formatTime(creationTime),
             "request": request,
             "class": (selected) ? "container-selected" : "container-unselected"
         });
@@ -360,18 +355,21 @@ async function search(argument, table, limit, offset, length) {
  */
 async function select(request, index) {
 
-    console.log(`[Select] ${request} : ${index}`);
-
     if (index.trim() == document.getElementById("datalake-table").value) {
+        var cells = await display(request);
 
-        await display(request)
+        document.getElementById('request-timeline').replaceChildren();
+
+        addSnapshot(request, cells["json:summary"]["creationTime"], true);
+
+        enable("timeline-select", false);
 
     } else {
         document.getElementById("snapshots-offset").value = 0;
         document.getElementById("snapshots-length").value = 50;
 
+        window.selection = request;
         window.index = index;
-        window.request = request;
 
         await snapshots();
 
@@ -387,8 +385,6 @@ async function snapshots() {
     var offset = document.getElementById("snapshots-offset").value;
     var length = document.getElementById("snapshots-length").value;
 
-    console.log(`Snapshot :${window.request} ${window.index} ${offset} ${length}`)
-
     try {
         document.getElementById("wait-dialog").showModal();
 
@@ -399,7 +395,7 @@ async function snapshots() {
             document.getElementById("datalake-userid").value,
             document.getElementById("datalake-password").value,
             window.index,
-            `${window.request}*`,
+            `${window.selection}*`,
             1,
             offset, length
         );
@@ -408,11 +404,28 @@ async function snapshots() {
 
         var rows = {}
 
-        for (var row of response["response"]) {
+        var request = null;
+    
+        for (var row of window.response) {
+            for (var cell of row["cells"]) {
+                var entry = cell["col"].split("-", 2)
+
+                if (request == null) {
+                    await display(entry[1]);
+                    document.getElementById('request-timeline').replaceChildren();
+                    addSnapshot(entry[1], entry[0].split(":")[1], true);
+                } else {
+                    addSnapshot(entry[1], entry[0].split(":")[1], false);
+                }
+
+                request = entry[1];
+
+            }
 
         }
 
-        window.rows = rows;
+        enable("timeline-select", true);
+
         document.getElementById("wait-dialog").close();
 
     } catch (exception) {
@@ -432,14 +445,15 @@ async function snapshots() {
 /**
  * Display the selected request's summary and history
  * @param {string} request the request identifier
+ * @return {object} the cells from the data lake row
  */
 async function display(request) {
 
     try {
         document.getElementById("wait-dialog").showModal();
+        var cells = {};
 
         window.request = request;
-
         var message = new Message();
         var response = await message.search(
             document.getElementById("datalake-url").value,
@@ -456,16 +470,7 @@ async function display(request) {
 
         for (var cell of response["response"][0]["cells"]) {
 
-            if (cell["col"] == "json:summary") {
-                document.getElementById('request-timeline').replaceChildren();
-
-                addSnapshot(request, JSON.parse(cell["val"])["creationTime"], true);
-
-                document.getElementById("snapshots-label").disabled = true;
-                document.getElementById("snapshots-offset").disabled = true;
-                document.getElementById("snapshots-length").disabled = true;
-                document.getElementById("snapshots-button").disabled = true;
-            }
+            cells[cell["col"]] = JSON.parse(cell["val"]);
 
             document.getElementById(cell["col"]).appendChild(renderjson(JSON.parse(cell["val"])));
         }
@@ -473,10 +478,10 @@ async function display(request) {
         addRow("history-table", request, 'window.retrieve', [request,
             document.getElementById('datalake-table').value]);
 
-
-
         document.getElementById("request-view").style.visibility = "visible";
         document.getElementById("wait-dialog").close();
+
+        return cells;
 
     } catch (exception) {
 
@@ -488,17 +493,35 @@ async function display(request) {
 
         document.getElementById("wait-dialog").close();
         showError(exception.message);
+
     }
 
 }
 
 /**
- * retrieve the record before selecting the record
+ * Retrieve the record before selecting the record
  * @param {string} request the request identifier
  */
 async function retrieve(request) {
 
-    await select(request, document.getElementById("datalake-table").value);
+    await select(request, document.getElementById("search-index").value);
+
+}
+
+
+/**
+ * Retrieve the record before selecting the record
+ * @param {string} request the request identifier
+ */
+async function show(request) {
+
+    for (var element of document.getElementsByClassName("container-selected")) {
+        element.className = "container-unselected";
+    }
+
+    await display(request);
+
+    document.getElementById(`snapshot-${request}`).className = "container-selected";
 
 }
 
@@ -715,10 +738,18 @@ window.onload = async function () {
 
     });
 
-    document.getElementById('search-limit').addEventListener('input', function (event) {
-        document.getElementById('search-limit-value').textContent = event.target.value;
+    document.getElementById(`snapshots-button`).addEventListener('click', async (e) => {
+
+        await snapshots();
+
     });
 
+    document.getElementById('search-limit').addEventListener('input', function (event) {
+
+        document.getElementById('search-limit-value').textContent = event.target.value;
+   
+    });
+    
     renderjson.setShowToLevel(3);
 
     window.rows = {};
@@ -726,6 +757,7 @@ window.onload = async function () {
 
     window.select = select;
     window.retrieve = retrieve;
+    window.show = show;
 
     setup('bookmarks', 'bookmarks-table');
 
