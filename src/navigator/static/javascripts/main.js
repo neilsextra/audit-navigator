@@ -175,7 +175,6 @@ function update(container, elementId, value) {
  * @param {string} value the value to remove from the table
  */
 function remove(container, elementId, value) {
-
     var containerStorage = window.localStorage.getItem(`navigator:${container}`);
     var entries = containerStorage != null ? JSON.parse(containerStorage) : [];
     var filteredEntries = entries.filter(item => item !== value);
@@ -707,6 +706,38 @@ window.onload = async function () {
     document.getElementById(`unbookmark-button`).addEventListener('click', async function (event) {
 
         remove("bookmarks", "bookmarks-table", window.request);
+
+    });
+
+    document.getElementById(`download-button`).addEventListener('click', async function (event) {
+        var message = new Message();
+
+        var requestInfo = {}
+
+        var response = await message.search(
+            document.getElementById("datalake-url").value,
+            document.getElementById("datalake-namespace").value,
+            document.getElementById("datalake-userid").value,
+            document.getElementById("datalake-password").value,
+            document.getElementById("datalake-table").value,
+            window.request,
+            1, 0, 2
+        );
+
+         for (var cell of response["response"][0]["cells"]) {
+
+            requestInfo[cell["col"].replace("json:", "")] = JSON.parse(cell["val"]);
+
+        }
+
+        const blob = new Blob([JSON.stringify(requestInfo)], { type: 'application/json;charset=utf-8;' });
+        const link = document.createElement('a');
+
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute('download', `${window.request}.json`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
 
     });
 
