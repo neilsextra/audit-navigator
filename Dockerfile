@@ -1,4 +1,4 @@
-FROM ${dockerimage-file}/ubi9/python-314:1-1779943392
+FROM ${docker-image}/ubi9/python-314:1-1779943392
 
 COPY src/ src/
 
